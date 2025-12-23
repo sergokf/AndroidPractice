@@ -18,9 +18,11 @@ fun MovieDto.toDomain(): MediaItem? {
         year = year ?: 0,
         durationMinutes = duration ?: 0,
         rating = rating?.kp ?: 0.0,
+        ratingImdb = rating?.imdb,
         description = description ?: "",
         posterUrl = poster?.url.orEmpty(),
-        actors = actors
+        actors = actors,
+        type = type.orEmpty()
     )
 }
 

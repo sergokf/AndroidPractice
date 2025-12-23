@@ -7,8 +7,10 @@ data class MediaItem(
     val year: Int,
     val durationMinutes: Int,
     val rating: Double,
+    val ratingImdb: Double? = null,
     val description: String,
     val posterUrl: String,
-    val actors: List<String> = emptyList()
+    val actors: List<String> = emptyList(),
+    val type: String = ""
 )
 

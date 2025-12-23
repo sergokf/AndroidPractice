@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +23,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.constraintlayout.compose.ConstraintLayout
-import androidx.constraintlayout.compose.Dimension
 import coil.compose.AsyncImage
 import com.example.practice.model.MediaItem
 import com.example.practice.ui.theme.PracticeTheme
@@ -30,6 +32,8 @@ import com.example.practice.ui.theme.PracticeTheme
 fun DetailScreen(
     item: MediaItem?,
     onBackClick: () -> Unit,
+    onToggleFavorite: (() -> Unit)? = null,
+    isFavorite: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -40,7 +44,8 @@ fun DetailScreen(
                 navigationIcon = {},
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
-                )
+                ),
+                windowInsets = WindowInsets(0.dp)
             )
         }
     ) { padding ->
@@ -67,94 +72,81 @@ fun DetailScreen(
             return@Scaffold
         }
 
-        ConstraintLayout(
+        Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(16.dp)
-                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val (poster, title, meta, rating, actors, description, button) = createRefs()
-
             AsyncImage(
                 model = item.posterUrl,
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .constrainAs(poster) {
-                        top.linkTo(parent.top)
-                        start.linkTo(parent.start)
-                        end.linkTo(parent.end)
-                        width = Dimension.fillToConstraints
-                        height = Dimension.value(240.dp)
-                    }
+                    .height(260.dp)
             )
 
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.constrainAs(title) {
-                    top.linkTo(poster.bottom, margin = 16.dp)
-                    start.linkTo(parent.start)
-                }
+                fontWeight = FontWeight.Bold
             )
 
             Text(
                 text = "${item.category} · ${item.year}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.constrainAs(meta) {
-                    top.linkTo(title.bottom, margin = 8.dp)
-                    start.linkTo(parent.start)
-                }
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Text(
-                text = "Оценка: ${item.rating} | Длительность: ${item.durationMinutes} мин",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.constrainAs(rating) {
-                    top.linkTo(meta.bottom, margin = 8.dp)
-                    start.linkTo(parent.start)
-                }
+                text = "Оценка KP: ${item.rating} | Длительность: ${item.durationMinutes} мин",
+                style = MaterialTheme.typography.bodyMedium
             )
+            if (item.ratingImdb != null) {
+                Text(
+                    text = "IMDB: ${String.format("%.1f", item.ratingImdb)}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            if (item.type.isNotBlank()) {
+                Text(
+                    text = "Тип: ${item.type}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             if (item.actors.isNotEmpty()) {
                 Text(
                     text = "Актеры: ${item.actors.joinToString()}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.constrainAs(actors) {
-                        top.linkTo(rating.bottom, margin = 8.dp)
-                        start.linkTo(parent.start)
-                        end.linkTo(parent.end)
-                        width = Dimension.fillToConstraints
-                    }
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
 
             Text(
                 text = item.description,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier
-                    .constrainAs(description) {
-                        top.linkTo(if (item.actors.isNotEmpty()) actors.bottom else rating.bottom, margin = 12.dp)
-                        start.linkTo(parent.start)
-                        end.linkTo(parent.end)
-                        width = Dimension.fillToConstraints
-                    }
+                style = MaterialTheme.typography.bodyLarge
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             Button(
                 onClick = onBackClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .constrainAs(button) {
-                        bottom.linkTo(parent.bottom)
-                        start.linkTo(parent.start)
-                        end.linkTo(parent.end)
-                    }
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(text = "Вернуться к списку")
+            }
+            if (onToggleFavorite != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (isFavorite) "Убрать из избранного" else "В избранное")
+                }
             }
         }
     }
@@ -176,7 +168,9 @@ private fun DetailPreview() {
                 posterUrl = "android.resource://com.example.practice/drawable/dune_part2",
                 actors = listOf("Тимоти Шаламе", "Зендая", "Ребекка Фергюсон")
             ),
-            onBackClick = {}
+            onBackClick = {},
+            onToggleFavorite = {},
+            isFavorite = true
         )
     }
 }

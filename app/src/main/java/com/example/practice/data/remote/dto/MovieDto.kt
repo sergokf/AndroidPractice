@@ -15,7 +15,8 @@ data class MovieDto(
     @Json(name = "rating") val rating: RatingDto?,
     @Json(name = "movieLength") val duration: Int?,
     @Json(name = "poster") val poster: PosterDto?,
-    @Json(name = "persons") val persons: List<PersonDto>?
+    @Json(name = "persons") val persons: List<PersonDto>?,
+    @Json(name = "type") val type: String?
 )
 
 data class NameDto(
@@ -23,7 +24,8 @@ data class NameDto(
 )
 
 data class RatingDto(
-    @Json(name = "kp") val kp: Double?
+    @Json(name = "kp") val kp: Double?,
+    @Json(name = "imdb") val imdb: Double?
 )
 
 data class PosterDto(

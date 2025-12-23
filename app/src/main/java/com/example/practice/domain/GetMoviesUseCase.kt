@@ -8,7 +8,12 @@ class GetMoviesUseCase(
     suspend operator fun invoke(
         sortField: String,
         sortType: String = "-1",
-        yearRange: String? = null
-    ) = repository.getMovies(sortField, sortType, yearRange)
+        yearRange: String? = null,
+        query: String? = null,
+        genre: String? = null,
+        minRating: Double? = null,
+        minRatingImdb: Double? = null,
+        type: String? = null
+    ) = repository.getMovies(sortField, sortType, yearRange, query, genre, minRating, minRatingImdb, type)
 }
 

@@ -5,16 +5,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -30,6 +37,11 @@ import com.example.practice.feature.home.HomeScreen
 import com.example.practice.feature.home.ItemsViewModel
 import com.example.practice.feature.home.HomeUiState
 import com.example.practice.feature.home.MoviesFilter
+import com.example.practice.feature.filters.FilterScreen
+import com.example.practice.feature.filters.FilterViewModel
+import com.example.practice.feature.favorites.FavoritesScreen
+import com.example.practice.feature.favorites.FavoritesViewModel
+import com.example.practice.di.AppContainer
 import com.example.practice.navigation.Screen
 
 @Composable
@@ -37,6 +49,19 @@ fun PracticeApp() {
     val navController = rememberNavController()
     val itemsViewModel: ItemsViewModel = viewModel()
     val uiState by itemsViewModel.uiState.collectAsStateWithLifecycle()
+    val filterViewModel: FilterViewModel = viewModel(factory = viewModelFactory {
+        initializer {
+            FilterViewModel(
+                prefs = com.example.practice.feature.filters.FilterPreferencesDataSource(AppContainer.filtersDataStore),
+                badgeCache = AppContainer.badgeCache
+            )
+        }
+    })
+    val filterBadgeVisible by AppContainer.badgeCache.isBadgeVisible.collectAsStateWithLifecycle()
+    val favoritesViewModel: FavoritesViewModel = viewModel(factory = viewModelFactory {
+        initializer { FavoritesViewModel(AppContainer.favoritesRepository) }
+    })
+    val favoritesUiState by favoritesViewModel.uiState.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
@@ -73,24 +98,52 @@ fun PracticeApp() {
                         navController.navigate(Screen.Detail.createRoute(item.id))
                     },
                     onRetry = { itemsViewModel.load() },
-                    onFilterSelected = { filter -> itemsViewModel.onFilterSelected(filter) }
+                    onOpenFilters = { navController.navigate(Screen.Filters.route) },
+                    showBadge = filterBadgeVisible,
+                    onQueryChange = { itemsViewModel.updateQuery(it) },
+                    onToggleFavorite = { itemsViewModel.toggleFavorite(it) }
                 )
             }
             composable(Screen.Favorites.route) {
-                PlaceholderScreen(title = Screen.Favorites.label)
+                FavoritesScreen(
+                    state = favoritesUiState,
+                    onItemClick = { item -> navController.navigate(Screen.Detail.createRoute(item.id)) },
+                    onToggleFavorite = { itemsViewModel.toggleFavorite(it) }
+                )
             }
             composable(Screen.Profile.route) {
                 PlaceholderScreen(title = Screen.Profile.label)
+            }
+            composable(Screen.Filters.route) {
+                val filterState by filterViewModel.state.collectAsStateWithLifecycle()
+                FilterScreen(
+                    state = filterState,
+                    onGenreChange = filterViewModel::updateGenre,
+                    onTypeChange = filterViewModel::updateType,
+                    onMinRatingChange = filterViewModel::updateMinRating,
+                    onMinRatingImdbChange = filterViewModel::updateMinRatingImdb,
+                    onYearFromChange = filterViewModel::updateYearFrom,
+                    onApply = { filterViewModel.save { navController.popBackStack() } },
+                    onReset = { filterViewModel.reset() },
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable(
                 route = Screen.Detail.route,
                 arguments = listOf(navArgument(Screen.Detail.ITEM_ID) { type = NavType.StringType })
             ) { entry ->
                 val itemId = entry.arguments?.getString(Screen.Detail.ITEM_ID)
-                val item = itemId?.let { itemsViewModel.findById(it) }
+                var item by remember(itemId) { mutableStateOf<com.example.practice.model.MediaItem?>(null) }
+                LaunchedEffect(itemId) {
+                    item = itemId?.let { itemsViewModel.findById(it) }
+                }
                 DetailScreen(
                     item = item,
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    onToggleFavorite = {
+                        item?.let { itemsViewModel.toggleFavorite(it) }
+                    },
+                    isFavorite = item?.let { uiState.favorites.contains(it.id) } ?: false
                 )
             }
         }
@@ -136,6 +189,7 @@ private fun Screen.icon() = when (this) {
     Screen.Home -> Icons.Filled.Home
     Screen.Favorites -> Icons.Filled.Favorite
     Screen.Profile -> Icons.Filled.Person
+    Screen.Filters -> Icons.Filled.FilterList
     is Screen.Detail -> Icons.Filled.Home
 }
 
