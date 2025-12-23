@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,31 +18,93 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.practice.model.MediaItem
+import com.example.practice.feature.home.HomeUiState
+import com.example.practice.feature.home.MoviesFilter
 import com.example.practice.ui.theme.PracticeTheme
 
 @Composable
 fun HomeScreen(
-    items: List<MediaItem>,
+    state: HomeUiState,
     onItemClick: (MediaItem) -> Unit,
+    onRetry: () -> Unit,
+    onFilterSelected: (MoviesFilter) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(
+    Column(modifier = modifier) {
+        FiltersRow(
+            selected = state.filter,
+            onSelect = onFilterSelected,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        )
+        when {
+            state.isLoading -> {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+            state.error != null -> {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(text = "Не удалось загрузить фильмы", style = MaterialTheme.typography.titleMedium)
+                    Text(text = state.error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    Button(onClick = onRetry) {
+                        Text("Повторить")
+                    }
+                }
+            }
+            else -> {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(state.items, key = { it.id }) { item ->
+                        MediaCard(item = item, onClick = { onItemClick(item) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FiltersRow(
+    selected: MoviesFilter,
+    onSelect: (MoviesFilter) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val filters = listOf(
+        MoviesFilter.YEAR to "Год",
+        MoviesFilter.RATING_KP to "Рейтинг КП",
+        MoviesFilter.RATING_IMDB to "Рейтинг IMDB"
+    )
+    androidx.compose.foundation.layout.Row(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(items, key = { it.id }) { item ->
-            MediaCard(item = item, onClick = { onItemClick(item) })
+        filters.forEach { (filter, label) ->
+            FilterChip(
+                selected = filter == selected,
+                onClick = { onSelect(filter) },
+                label = { Text(label) }
+            )
         }
     }
 }
@@ -81,6 +144,14 @@ private fun MediaCard(
                     text = "Оценка: ${item.rating} · ${item.durationMinutes} мин",
                     style = MaterialTheme.typography.bodyMedium
                 )
+                if (item.actors.isNotEmpty()) {
+                    Spacer(modifier = Modifier.padding(top = 6.dp))
+                    Text(
+                        text = "Актеры: ${item.actors.joinToString()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(modifier = Modifier.padding(top = 8.dp))
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
@@ -96,11 +167,16 @@ private fun MediaCard(
 @Composable
 private fun HomePreview() {
     val items = listOf(
-        MediaItem("1", "Compose Patterns", "Mobile", 2023, 45, 4.6, "desc", ""),
-        MediaItem("2", "Navigation Deep Dive", "Architecture", 2022, 50, 4.7, "desc", "")
+        MediaItem("1", "Dune Part 2", "Sci-Fi", 2024, 166, 4.7, "desc", "", listOf("Timothée Chalamet", "Zendaya")),
+        MediaItem("2", "Oppenheimer", "Drama", 2023, 180, 4.8, "desc", "", listOf("Cillian Murphy", "Emily Blunt"))
     )
     PracticeTheme {
-        HomeScreen(items = items, onItemClick = {})
+        HomeScreen(
+            state = HomeUiState(items = items),
+            onItemClick = {},
+            onRetry = {},
+            onFilterSelected = {}
+        )
     }
 }
 

@@ -12,7 +12,8 @@ class FakeMediaRepository {
             durationMinutes = 166,
             rating = 4.7,
             description = "Пол Атрейдес объединяет силы с фрименами, чтобы отомстить за семью и защитить Арракис.",
-            posterUrl = "android.resource://com.example.practice/drawable/dune_part2"
+            posterUrl = "android.resource://com.example.practice/drawable/dune_part2",
+            actors = listOf("Тимоти Шаламе", "Зендая", "Ребекка Фергюсон")
         ),
         MediaItem(
             id = "2",
@@ -22,7 +23,8 @@ class FakeMediaRepository {
             durationMinutes = 180,
             rating = 4.8,
             description = "История создания ядерной бомбы и тяжелых последствий для ее создателя.",
-            posterUrl = "android.resource://com.example.practice/drawable/oppenheimer"
+            posterUrl = "android.resource://com.example.practice/drawable/oppenheimer",
+            actors = listOf("Киллиан Мёрфи", "Эмили Блант")
         ),
         MediaItem(
             id = "3",
@@ -32,7 +34,8 @@ class FakeMediaRepository {
             durationMinutes = 163,
             rating = 4.6,
             description = "Офицер Кей раскрывает тайну, которая может изменить равновесие сил между людьми и репликантами.",
-            posterUrl = "android.resource://com.example.practice/drawable/blade_runner_2049"
+            posterUrl = "android.resource://com.example.practice/drawable/blade_runner_2049",
+            actors = listOf("Райан Гослинг", "Харрисон Форд")
         ),
         MediaItem(
             id = "4",
@@ -42,7 +45,8 @@ class FakeMediaRepository {
             durationMinutes = 147,
             rating = 4.5,
             description = "Юный солдат оказывается в мясорубке Первой мировой и быстро теряет иллюзии о героизме.",
-            posterUrl = "android.resource://com.example.practice/drawable/all_quiet"
+            posterUrl = "android.resource://com.example.practice/drawable/all_quiet",
+            actors = listOf("Феликс Каммерер", "Альбрехт Шух")
         ),
         MediaItem(
             id = "5",
@@ -52,7 +56,8 @@ class FakeMediaRepository {
             durationMinutes = 127,
             rating = 4.2,
             description = "На борту скоростного поезда сталкиваются несколько киллеров, чьи задачи неожиданно связаны.",
-            posterUrl = "android.resource://com.example.practice/drawable/bullet_train"
+            posterUrl = "android.resource://com.example.practice/drawable/bullet_train",
+            actors = listOf("Брэд Питт", "Аарон Тейлор-Джонсон")
         )
     )
 

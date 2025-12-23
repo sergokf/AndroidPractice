@@ -28,13 +28,15 @@ import com.example.practice.feature.common.PlaceholderScreen
 import com.example.practice.feature.detail.DetailScreen
 import com.example.practice.feature.home.HomeScreen
 import com.example.practice.feature.home.ItemsViewModel
+import com.example.practice.feature.home.HomeUiState
+import com.example.practice.feature.home.MoviesFilter
 import com.example.practice.navigation.Screen
 
 @Composable
 fun PracticeApp() {
     val navController = rememberNavController()
     val itemsViewModel: ItemsViewModel = viewModel()
-    val items by itemsViewModel.items.collectAsStateWithLifecycle()
+    val uiState by itemsViewModel.uiState.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
@@ -66,10 +68,12 @@ fun PracticeApp() {
         ) {
             composable(Screen.Home.route) {
                 HomeScreen(
-                    items = items,
+                    state = uiState,
                     onItemClick = { item ->
                         navController.navigate(Screen.Detail.createRoute(item.id))
-                    }
+                    },
+                    onRetry = { itemsViewModel.load() },
+                    onFilterSelected = { filter -> itemsViewModel.onFilterSelected(filter) }
                 )
             }
             composable(Screen.Favorites.route) {

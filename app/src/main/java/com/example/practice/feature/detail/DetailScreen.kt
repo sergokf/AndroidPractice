@@ -73,7 +73,7 @@ fun DetailScreen(
                 .padding(16.dp)
                 .fillMaxSize()
         ) {
-            val (poster, title, meta, rating, description, button) = createRefs()
+            val (poster, title, meta, rating, actors, description, button) = createRefs()
 
             AsyncImage(
                 model = item.posterUrl,
@@ -119,12 +119,25 @@ fun DetailScreen(
                 }
             )
 
+            if (item.actors.isNotEmpty()) {
+                Text(
+                    text = "Актеры: ${item.actors.joinToString()}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.constrainAs(actors) {
+                        top.linkTo(rating.bottom, margin = 8.dp)
+                        start.linkTo(parent.start)
+                        end.linkTo(parent.end)
+                        width = Dimension.fillToConstraints
+                    }
+                )
+            }
+
             Text(
                 text = item.description,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
                     .constrainAs(description) {
-                        top.linkTo(rating.bottom, margin = 12.dp)
+                        top.linkTo(if (item.actors.isNotEmpty()) actors.bottom else rating.bottom, margin = 12.dp)
                         start.linkTo(parent.start)
                         end.linkTo(parent.end)
                         width = Dimension.fillToConstraints
@@ -160,7 +173,8 @@ private fun DetailPreview() {
                 durationMinutes = 166,
                 rating = 4.7,
                 description = "Пол Атрейдес объединяет силы с фрименами, чтобы отомстить за семью и защитить Арракис.",
-                posterUrl = "android.resource://com.example.practice/drawable/dune_part2"
+                posterUrl = "android.resource://com.example.practice/drawable/dune_part2",
+                actors = listOf("Тимоти Шаламе", "Зендая", "Ребекка Фергюсон")
             ),
             onBackClick = {}
         )
