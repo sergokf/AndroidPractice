@@ -41,6 +41,9 @@ import com.example.practice.feature.filters.FilterScreen
 import com.example.practice.feature.filters.FilterViewModel
 import com.example.practice.feature.favorites.FavoritesScreen
 import com.example.practice.feature.favorites.FavoritesViewModel
+import com.example.practice.feature.profile.ProfileScreen
+import com.example.practice.feature.profile.ProfileViewModel
+import com.example.practice.feature.profile.EditProfileScreen
 import com.example.practice.di.AppContainer
 import com.example.practice.navigation.Screen
 
@@ -62,6 +65,10 @@ fun PracticeApp() {
         initializer { FavoritesViewModel(AppContainer.favoritesRepository) }
     })
     val favoritesUiState by favoritesViewModel.uiState.collectAsStateWithLifecycle()
+    val profileViewModel: ProfileViewModel = viewModel(factory = viewModelFactory {
+        initializer { ProfileViewModel(AppContainer.profileDataSource) }
+    })
+    val profileUiState by profileViewModel.uiState.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
@@ -112,7 +119,18 @@ fun PracticeApp() {
                 )
             }
             composable(Screen.Profile.route) {
-                PlaceholderScreen(title = Screen.Profile.label)
+                ProfileScreen(
+                    state = profileUiState,
+                    onEditClick = { navController.navigate(Screen.EditProfile.route) },
+                    onResumeClick = {}
+                )
+            }
+            composable(Screen.EditProfile.route) {
+                EditProfileScreen(
+                    initialProfile = profileUiState.profile,
+                    onSave = { profileViewModel.saveProfile(it) },
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable(Screen.Filters.route) {
                 val filterState by filterViewModel.state.collectAsStateWithLifecycle()
@@ -189,6 +207,7 @@ private fun Screen.icon() = when (this) {
     Screen.Home -> Icons.Filled.Home
     Screen.Favorites -> Icons.Filled.Favorite
     Screen.Profile -> Icons.Filled.Person
+    Screen.EditProfile -> Icons.Filled.Person
     Screen.Filters -> Icons.Filled.FilterList
     is Screen.Detail -> Icons.Filled.Home
 }

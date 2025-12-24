@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import com.example.practice.data.NetworkMediaRepository
+import com.example.practice.data.ProfileDataSource
 import com.example.practice.data.local.FavoritesDatabase
 import com.example.practice.data.local.FavoritesRepository
 import com.example.practice.data.remote.PoiskKinoApi
@@ -15,7 +16,8 @@ object AppContainer {
     private var initialized = false
     private lateinit var appContext: Context
 
-    private val Context.dataStore by preferencesDataStore(name = "filters_prefs")
+    private val Context.filtersDataStore by preferencesDataStore(name = "filters_prefs")
+    private val Context.profileDataStore by preferencesDataStore(name = "profile_prefs")
 
     val badgeCache: FilterBadgeCache by lazy { FilterBadgeCache(MutableStateFlow(false)) }
 
@@ -30,7 +32,9 @@ object AppContainer {
         FavoritesRepository(db.favoritesDao())
     }
 
-    val filtersDataStore by lazy { appContext.dataStore }
+    val filtersDataStore by lazy { appContext.filtersDataStore }
+    
+    val profileDataSource by lazy { ProfileDataSource(appContext.profileDataStore) }
 
     fun initialize(context: Context) {
         if (initialized) return
