@@ -15,13 +15,15 @@ class ProfileDataSource(
     private val keyAvatarUri = stringPreferencesKey("profile_avatar_uri")
     private val keyResumeUrl = stringPreferencesKey("profile_resume_url")
     private val keyPosition = stringPreferencesKey("profile_position")
+    private val keyFavoritePairTime = stringPreferencesKey("profile_favorite_pair_time")
 
     val profileFlow: Flow<UserProfile> = dataStore.data.map { prefs ->
         UserProfile(
             fullName = prefs[keyFullName] ?: "",
             avatarUri = prefs[keyAvatarUri],
             resumeUrl = prefs[keyResumeUrl],
-            position = prefs[keyPosition]
+            position = prefs[keyPosition],
+            favoritePairTime = prefs[keyFavoritePairTime]
         )
     }
 
@@ -45,6 +47,13 @@ class ProfileDataSource(
                     prefs.remove(keyPosition)
                 }
             } ?: prefs.remove(keyPosition)
+            profile.favoritePairTime?.let {
+                if (it.isNotBlank()) {
+                    prefs[keyFavoritePairTime] = it
+                } else {
+                    prefs.remove(keyFavoritePairTime)
+                }
+            } ?: prefs.remove(keyFavoritePairTime)
         }
     }
 }

@@ -2,8 +2,10 @@ package com.example.practice.feature.profile
 
 import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,10 +26,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -49,8 +53,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.practice.domain.UserProfile
+import com.example.practice.feature.profile.TimeValidator
 import java.io.File
 import androidx.core.content.FileProvider
+import android.app.TimePickerDialog
+import android.widget.TimePicker
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.input.KeyboardType
+import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,7 +74,9 @@ fun EditProfileScreen(
     var fullName by remember { mutableStateOf(initialProfile.fullName) }
     var position by remember { mutableStateOf(initialProfile.position ?: "") }
     var resumeUrl by remember { mutableStateOf(initialProfile.resumeUrl ?: "") }
+    var favoritePairTime by remember { mutableStateOf(initialProfile.favoritePairTime ?: "") }
     var avatarUri by remember { mutableStateOf(initialProfile.avatarUri) }
+    var timeError by remember { mutableStateOf<String?>(null) }
     var showImageSourceDialog by remember { mutableStateOf(false) }
     var showPermissionDeniedDialog by remember { mutableStateOf(false) }
     var storagePermissionGranted by remember { mutableStateOf(false) }
@@ -88,6 +100,11 @@ fun EditProfileScreen(
         }
     }
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+    }
+
     val pickImageLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -103,6 +120,17 @@ fun EditProfileScreen(
             "${context.packageName}.fileprovider",
             file
         )
+        
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val hasNotificationPermission = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            
+            if (!hasNotificationPermission) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
     }
 
     val takePictureLauncher = rememberLauncherForActivityResult(
@@ -217,8 +245,54 @@ fun EditProfileScreen(
                 placeholder = { Text("https://example.com/resume.pdf") }
             )
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextField(
+                    value = favoritePairTime,
+                    onValueChange = { 
+                        favoritePairTime = it
+                        timeError = TimeValidator.validate(it)
+                    },
+                    label = { Text("Время любимой пары") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("HH:mm") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    isError = timeError != null,
+                    supportingText = timeError?.let { { Text(it) } },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            val calendar = Calendar.getInstance()
+                            val currentHour = calendar.get(Calendar.HOUR_OF_DAY)
+                            val currentMinute = calendar.get(Calendar.MINUTE)
+                            
+                            TimePickerDialog(
+                                context,
+                                { _: TimePicker, hour: Int, minute: Int ->
+                                    val timeString = String.format("%02d:%02d", hour, minute)
+                                    favoritePairTime = timeString
+                                    timeError = null
+                                },
+                                currentHour,
+                                currentMinute,
+                                true
+                            ).show()
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.AccessTime,
+                                contentDescription = "Выбрать время"
+                            )
+                        }
+                    }
+                )
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
 
+            val isValid = TimeValidator.isValid(favoritePairTime) || favoritePairTime.isBlank()
+            
             Button(
                 onClick = {
                     onSave(
@@ -226,12 +300,14 @@ fun EditProfileScreen(
                             fullName = fullName.trim(),
                             avatarUri = avatarUri,
                             resumeUrl = resumeUrl.takeIf { it.isNotBlank() },
-                            position = position.takeIf { it.isNotBlank() }
+                            position = position.takeIf { it.isNotBlank() },
+                            favoritePairTime = favoritePairTime.takeIf { it.isNotBlank() }
                         )
                     )
                     onBack()
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = isValid
             ) {
                 Text("Готово")
             }

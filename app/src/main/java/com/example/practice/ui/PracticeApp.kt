@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -49,6 +50,8 @@ import com.example.practice.navigation.Screen
 
 @Composable
 fun PracticeApp() {
+    val context = LocalContext.current
+    val application = context.applicationContext as android.app.Application
     val navController = rememberNavController()
     val itemsViewModel: ItemsViewModel = viewModel()
     val uiState by itemsViewModel.uiState.collectAsStateWithLifecycle()
@@ -66,7 +69,7 @@ fun PracticeApp() {
     })
     val favoritesUiState by favoritesViewModel.uiState.collectAsStateWithLifecycle()
     val profileViewModel: ProfileViewModel = viewModel(factory = viewModelFactory {
-        initializer { ProfileViewModel(AppContainer.profileDataSource) }
+        initializer { ProfileViewModel(application, AppContainer.profileDataSource) }
     })
     val profileUiState by profileViewModel.uiState.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
